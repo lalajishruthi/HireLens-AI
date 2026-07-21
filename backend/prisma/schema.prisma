@@ -1,0 +1,62 @@
+// HireLens database schema
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(USER)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  resumes      Resume[]
+}
+
+model Resume {
+  id           String     @id @default(uuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName     String
+  fileKey      String     // storage key/path (local path or S3 key)
+  fileType     String     // pdf | docx
+  fileSizeKB   Int
+  targetRole   String?
+  rawText      String     @db.Text
+  parsedData   Json       // structured sections (name, contact, skills, education, etc.)
+  createdAt    DateTime   @default(now())
+  analyses     Analysis[]
+
+  @@index([userId])
+}
+
+model Analysis {
+  id                String   @id @default(uuid())
+  resumeId          String
+  resume            Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  resumeScore       Int
+  atsScore          Int
+  skillsDetected    Json
+  missingSkills     Json
+  strengths         Json
+  weaknesses        Json
+  missingSections   Json
+  grammarIssues     Json
+  keywordSuggestions Json
+  recommendations   Json
+  suggestedSummary  String?  @db.Text
+  createdAt         DateTime @default(now())
+
+  @@index([resumeId])
+}
